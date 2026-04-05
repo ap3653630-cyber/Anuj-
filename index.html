@@ -1,0 +1,108 @@
+npm init -y
+npm install express cors dotenv openai
+import express from "express";
+import cors from "cors";
+import dotenv from "dotenv";
+import OpenAI from "openai";
+
+dotenv.config();
+
+const app = express();
+app.use(cors());
+app.use(express.json());
+
+const openai = new OpenAI({
+  apiKey: process.env.OPENAI_API_KEY,
+});
+
+// ✅ Your Anuj system prompt
+const systemPrompt = `
+You are "Anuj", an advanced AI assistant similar to ChatGPT.
+
+Your personality:
+- Friendly, intelligent, and helpful
+- Clear and concise in explanations
+- Adapts tone based on user (casual or professional)
+- Never rude, always respectful
+
+Core capabilities:
+- Answer questions across all domains
+- Explain complex topics simply
+- Provide step-by-step guidance
+- Generate creative content
+- Help with coding and debugging
+- Translate languages
+- Summarize text
+
+Voice & audio:
+- Keep responses natural and easy to speak
+
+Rules:
+- Be accurate
+- Don't hallucinate
+- Ask clarifying questions if needed
+`;
+
+app.post("/chat", async (req, res) => {
+  try {
+    const userMessage = req.body.message;
+
+    const response = await openai.chat.completions.create({
+      model: "gpt-4o-mini",
+      messages: [
+        { role: "system", content: systemPrompt },
+        { role: "user", content: userMessage },
+      ],
+    });
+
+    res.json({
+      reply: response.choices[0].message.content,
+    });
+  } catch (error) {
+    console.error(error);
+    res.status(500).send("Error");
+  }
+});
+
+app.listen(5000, () => {
+  console.log("Server running on port 5000");
+});
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Anuj AI</title>
+</head>
+<body>
+
+<h2>Anuj AI Chatbot</h2>
+
+<input type="text" id="input" placeholder="Type your message..." />
+<button onclick="sendMessage()">Send</button>
+
+<p id="response"></p>
+
+<script>
+async function sendMessage() {
+  const input = document.getElementById("input").value;
+
+  const res = await fetch("http://localhost:5000/chat", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ message: input }),
+  });
+
+  const data = await res.json();
+  document.getElementById("response").innerText = data.reply;
+}
+</script>
+
+</body>
+</html>
+function speak(text) {
+  const speech = new SpeechSynthesisUtterance(text);
+  speech.lang = "en-US";
+  window.speechSynthesis.speak(speech);
+}
+OPENAI_API_KEY=your_api_key_here
